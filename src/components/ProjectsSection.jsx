@@ -22,73 +22,6 @@ import {
 } from 'lucide-react';
 import { WhatsAppLogo, GoogleMapsLogo } from './BrandLogos';
 
-const PROJECTS_DATA = [
-  {
-    id: 1,
-    category: 'residential',
-    categoryLabel: 'Residential',
-    capacity: '5 kW',
-    location: 'Coimbatore, Tamil Nadu',
-    title: 'Residential Rooftop Solar',
-    description: 'Clean and affordable solar energy with net-metering for a modern luxury villa.',
-    image: '/images/project-residential-coimbatore.jpg',
-    alt: 'Residential rooftop solar installation in Coimbatore',
-    icon: Home,
-    annualSavings: '₹72,000 / year',
-    panels: 'Mono PERC Bifacial (550W)',
-    completionDate: 'March 2026',
-    co2Offset: '6.2 Tons / Year',
-  },
-  {
-    id: 2,
-    category: 'commercial',
-    categoryLabel: 'Commercial',
-    capacity: '100 kW',
-    location: 'Chennai, Tamil Nadu',
-    title: 'Commercial Solar Installation',
-    description: 'Drastically reduced peak commercial tariff costs with zero downtime engineering.',
-    image: '/images/project-commercial-chennai.jpg',
-    alt: 'Commercial solar installation on modern office in Chennai',
-    icon: Building2,
-    annualSavings: '₹14,50,000 / year',
-    panels: 'Tier-1 High-Efficiency Arrays',
-    completionDate: 'January 2026',
-    co2Offset: '124 Tons / Year',
-  },
-  {
-    id: 3,
-    category: 'industrial',
-    categoryLabel: 'Industrial',
-    capacity: '1 MW',
-    location: 'Hosur, Tamil Nadu',
-    title: 'Industrial Solar Plant',
-    description: 'Megawatt-scale captive power plant powering manufacturing operations round the clock.',
-    image: '/images/project-industrial-hosur.jpg',
-    alt: 'Industrial warehouse rooftop solar plant in Hosur',
-    icon: Factory,
-    annualSavings: '₹1.2 Crore / year',
-    panels: 'Megawatt Grid-Tie Infrastructure',
-    completionDate: 'December 2025',
-    co2Offset: '1,280 Tons / Year',
-  },
-  {
-    id: 4,
-    category: 'residential',
-    categoryLabel: 'Residential',
-    capacity: '8 kW',
-    location: 'Erode, Tamil Nadu',
-    title: 'Residential Solar Project',
-    description: 'Smart hybrid solar array with lithium battery backup and 100% self-reliance.',
-    image: '/images/project-residential-4.jpg',
-    alt: 'Luxury villa rooftop solar system in Erode',
-    icon: Home,
-    annualSavings: '₹1,15,000 / year',
-    panels: 'Smart Micro-Inverter System',
-    completionDate: 'February 2026',
-    co2Offset: '9.8 Tons / Year',
-  },
-];
-
 const ICON_MAP = { residential: Home, commercial: Building2, industrial: Factory };
 
 export default function ProjectsSection({ onOpenQuoteModal }) {
@@ -100,41 +33,40 @@ export default function ProjectsSection({ onOpenQuoteModal }) {
 
   // Reload admin projects when localStorage changes (cross-tab) or via polling (same-tab)
   useEffect(() => {
-    // 1. Fetch from static JSON file (production data committed to codebase)
-    fetch('/data/admin-projects.json')
-      .then((r) => r.json())
-      .then((serverProjects) => {
-        if (Array.isArray(serverProjects) && serverProjects.length > 0) {
-          setAdminProjects((prev) => {
-            const map = new Map();
-            // Start with server projects
-            serverProjects.forEach((p) => map.set(p.id, p));
-            // Overlay any local edits/adds
-            getAdminProjects().forEach((p) => map.set(p.id, p));
-            return Array.from(map.values());
-          });
-        }
-      })
-      .catch(() => {});
+    // 1. Fetch from static JSON file if localStorage is empty
+    const raw = localStorage.getItem('solar_admin_projects');
+    if (!raw) {
+      fetch('/data/admin-projects.json')
+        .then((r) => r.json())
+        .then((serverProjects) => {
+          if (Array.isArray(serverProjects) && serverProjects.length > 0) {
+            setAdminProjects(serverProjects);
+          }
+        })
+        .catch(() => {});
+    }
 
     const handleStorage = () => setAdminProjects(getAdminProjects());
     window.addEventListener('storage', handleStorage);
-    const interval = setInterval(() => setAdminProjects(getAdminProjects()), 2000);
+    const interval = setInterval(() => setAdminProjects(getAdminProjects()), 1000);
     return () => {
       window.removeEventListener('storage', handleStorage);
       clearInterval(interval);
     };
   }, []);
 
-  // Merge default projects + admin-added projects (with dynamic icon resolution)
+  // Dynamic projects with resolved icons and category labels
   const ALL_PROJECTS = useMemo(() => {
-    const adminWithIcons = adminProjects.map((p) => ({
+    return adminProjects.map((p) => ({
       ...p,
       icon: ICON_MAP[p.category] || Home,
-      categoryLabel: p.categoryLabel || (p.category.charAt(0).toUpperCase() + p.category.slice(1)),
+      categoryLabel:
+        p.categoryLabel ||
+        (p.category
+          ? p.category.charAt(0).toUpperCase() + p.category.slice(1)
+          : 'Residential'),
       alt: p.alt || p.title,
     }));
-    return [...PROJECTS_DATA, ...adminWithIcons];
   }, [adminProjects]);
 
   const filteredProjects = useMemo(() => {

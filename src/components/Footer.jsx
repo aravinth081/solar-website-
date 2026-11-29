@@ -24,6 +24,7 @@ const NAV = [
   { label: 'Government Subsidy',  href: '#subsidy' },
   { label: 'Why Choose Us',       href: '#why-choose-us' },
   { label: 'Solar Products',      href: '#products' },
+  { label: 'FAQs',                href: '#faq' },
   { label: 'Contact Us',          href: '#contact' },
 ];
 

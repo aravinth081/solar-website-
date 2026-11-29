@@ -7,6 +7,7 @@ import ProjectsSection from './components/ProjectsSection';
 import SubsidySection from './components/SubsidySection';
 import WhyChooseUsSection from './components/WhyChooseUsSection';
 import SolarProductsSection from './components/SolarProductsSection';
+import FaqSection from './components/FaqSection';
 import ContactSection from './components/ContactSection';
 import Footer from './components/Footer';
 import { WhatsAppLogo, PhoneDialerLogo } from './components/BrandLogos';
@@ -126,6 +127,12 @@ export default function App() {
 
       {/* Sixth Section: Premium Solar Products */}
       <SolarProductsSection
+        onOpenQuoteModal={handleGoToContact}
+        onOpenExpertModal={handleGoToContact}
+      />
+
+      {/* Frequently Asked Questions Section */}
+      <FaqSection
         onOpenQuoteModal={handleGoToContact}
         onOpenExpertModal={handleGoToContact}
       />

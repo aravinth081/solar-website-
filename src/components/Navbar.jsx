@@ -11,6 +11,7 @@ const NAV_LINKS = [
   { name: 'Subsidy',       href: '#subsidy',       id: 'subsidy' },
   { name: 'Why Choose Us', href: '#why-choose-us', id: 'why-choose-us' },
   { name: 'Products',      href: '#products',      id: 'products' },
+  { name: 'FAQ',           href: '#faq',           id: 'faq' },
   { name: 'Contact',       href: '#contact',       id: 'contact' },
 ];
 
@@ -53,6 +54,7 @@ export default function Navbar({ onOpenQuoteModal, onOpenExpertModal, onOpenAdmi
       // Check sections from bottom to top
       const sections = [
         { name: 'Contact',       id: 'contact' },
+        { name: 'FAQ',           id: 'faq' },
         { name: 'Products',      id: 'products' },
         { name: 'Why Choose Us', id: 'why-choose-us' },
         { name: 'Subsidy',       id: 'subsidy' },

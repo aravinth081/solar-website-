@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import SolarAriseLogo from './SolarAriseLogo';
 import { uploadToCloudinary, isCloudinaryConfigured } from '../lib/cloudinary';
+import { DEFAULT_PROJECTS } from '../data/defaultProjects';
 
 /* ─────────────────────────────────────────────
    CONSTANTS
@@ -104,18 +105,46 @@ const LIMITS = {
 export function getAdminProjects() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    return raw ? JSON.parse(raw) : [];
-  } catch { return []; }
+    if (raw !== null) {
+      const parsed = JSON.parse(raw);
+      const hasInit = localStorage.getItem('solar_admin_initialized_v2');
+      if (!hasInit) {
+        localStorage.setItem('solar_admin_initialized_v2', 'true');
+        if (!Array.isArray(parsed) || parsed.length === 0) {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(DEFAULT_PROJECTS));
+          return DEFAULT_PROJECTS;
+        }
+        const hasAnyDefault = parsed.some(
+          (p) => String(p.id).startsWith('default_') || p.id === 1
+        );
+        if (!hasAnyDefault) {
+          const merged = [...DEFAULT_PROJECTS, ...parsed];
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
+          return merged;
+        }
+      }
+      return Array.isArray(parsed) ? parsed : DEFAULT_PROJECTS;
+    }
+    // Brand new visitor/admin: initialize with DEFAULT_PROJECTS
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(DEFAULT_PROJECTS));
+    localStorage.setItem('solar_admin_initialized_v2', 'true');
+    return DEFAULT_PROJECTS;
+  } catch {
+    return DEFAULT_PROJECTS;
+  }
 }
 
-function saveAdminProjects(projects) {
+export function saveAdminProjects(projects) {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(projects));
+  localStorage.setItem('solar_admin_initialized_v2', 'true');
   try {
-    window.dispatchEvent(new StorageEvent('storage', {
-      key: STORAGE_KEY,
-      newValue: JSON.stringify(projects),
-      storageArea: localStorage,
-    }));
+    window.dispatchEvent(
+      new StorageEvent('storage', {
+        key: STORAGE_KEY,
+        newValue: JSON.stringify(projects),
+        storageArea: localStorage,
+      })
+    );
   } catch (_) {}
 }
 
@@ -195,6 +224,7 @@ export default function AdminPanel({ isOpen, onClose }) {
   const [isSaving, setIsSaving]           = useState(false);
   const [toast, setToast]                 = useState(null);
   const [confirmDelete, setConfirmDelete] = useState(null);
+  const [confirmRestore, setConfirmRestore] = useState(false);
   const [tab, setTab]                     = useState('projects'); // 'projects' | 'add'
   const fileRef                           = useRef(null);
 
@@ -381,6 +411,14 @@ export default function AdminPanel({ isOpen, onClose }) {
     setProjects(updated);
     setConfirmDelete(null);
     showToast('Project removed.');
+  };
+
+  /* ── Restore Default Projects ── */
+  const handleRestoreDefaults = () => {
+    saveAdminProjects(DEFAULT_PROJECTS);
+    setProjects(DEFAULT_PROJECTS);
+    setConfirmRestore(false);
+    showToast('Default projects restored successfully!');
   };
 
   /* ── Edit ── */
@@ -585,21 +623,32 @@ export default function AdminPanel({ isOpen, onClose }) {
                 {/* ══ 1. PROJECTS TAB ══ */}
                 {tab === 'projects' && (
                   <div className="p-4 sm:p-6 max-w-7xl mx-auto">
-                    <div className="flex items-center justify-between mb-6">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
                       <div>
-                        <h2 className="text-xl sm:text-2xl font-black text-[#071B49]">Admin Projects</h2>
+                        <h2 className="text-xl sm:text-2xl font-black text-[#071B49]">Portfolio Projects</h2>
                         <p className="text-slate-500 text-xs sm:text-sm font-bold mt-0.5">
-                          {projects.length} project{projects.length !== 1 ? 's' : ''} published to website
+                          {projects.length} project{projects.length !== 1 ? 's' : ''} currently displayed on website
                         </p>
                       </div>
-                      <button
-                        onClick={() => { resetForm(); setTab('add'); }}
-                        className="flex items-center gap-2 px-4 sm:px-5 py-2.5 sm:py-3 rounded-2xl bg-gradient-to-r from-[#0866C6] to-[#239B35] text-white font-black text-xs sm:text-sm shadow-lg hover:shadow-xl hover:scale-105 active:scale-95 transition-all"
-                      >
-                        <Plus className="w-4 h-4" />
-                        <span className="hidden sm:inline">Add New Project</span>
-                        <span className="sm:hidden">Add</span>
-                      </button>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setConfirmRestore(true)}
+                          title="Restore original 4 default projects"
+                          className="flex items-center gap-1.5 px-3 sm:px-4 py-2.5 sm:py-3 rounded-2xl bg-white border-2 border-slate-200 text-slate-600 hover:text-[#0866C6] hover:border-[#0866C6] text-xs font-black transition-all shadow-sm cursor-pointer"
+                        >
+                          <RefreshCw className="w-3.5 h-3.5" />
+                          <span className="hidden sm:inline">Restore Defaults</span>
+                        </button>
+                        <button
+                          onClick={() => { resetForm(); setTab('add'); }}
+                          className="flex items-center gap-2 px-4 sm:px-5 py-2.5 sm:py-3 rounded-2xl bg-gradient-to-r from-[#0866C6] to-[#239B35] text-white font-black text-xs sm:text-sm shadow-lg hover:shadow-xl hover:scale-105 active:scale-95 transition-all cursor-pointer"
+                        >
+                          <Plus className="w-4 h-4" />
+                          <span className="hidden sm:inline">Add New Project</span>
+                          <span className="sm:hidden">Add</span>
+                        </button>
+                      </div>
                     </div>
 
                     {projects.length === 0 ? (
@@ -921,6 +970,53 @@ export default function AdminPanel({ isOpen, onClose }) {
                       className="flex-1 py-3.5 rounded-2xl bg-red-500 hover:bg-red-600 text-white font-black transition-all shadow-lg"
                     >
                       Delete
+                    </button>
+                  </div>
+                </motion.div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          {/* ════════════════════════════════════════
+              RESTORE DEFAULTS CONFIRM MODAL
+          ════════════════════════════════════════ */}
+          <AnimatePresence>
+            {confirmRestore && (
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                className="fixed inset-0 z-[10000] flex items-center justify-center p-6 bg-black/50 backdrop-blur-sm"
+                onClick={() => setConfirmRestore(false)}
+              >
+                <motion.div
+                  initial={{ scale: 0.85, opacity: 0, y: 20 }}
+                  animate={{ scale: 1, opacity: 1, y: 0 }}
+                  exit={{ scale: 0.85, opacity: 0 }}
+                  onClick={(e) => e.stopPropagation()}
+                  className="bg-white rounded-3xl p-8 max-w-sm w-full shadow-2xl border-2 border-slate-200 text-center"
+                >
+                  <div className="w-16 h-16 bg-blue-50 rounded-2xl border-2 border-blue-100 flex items-center justify-center mx-auto mb-4">
+                    <RefreshCw className="w-8 h-8 text-[#0866C6]" />
+                  </div>
+                  <h3 className="text-xl font-black text-[#071B49] mb-2">Restore Default Projects?</h3>
+                  <p className="text-slate-500 font-bold text-sm mb-7">
+                    This will restore the original portfolio projects (Coimbatore, Chennai, Hosur, Erode) to your project showcase.
+                  </p>
+                  <div className="flex gap-3">
+                    <button
+                      type="button"
+                      onClick={() => setConfirmRestore(false)}
+                      className="flex-1 py-3.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-[#071B49] font-black border-2 border-slate-200 transition-all cursor-pointer"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleRestoreDefaults}
+                      className="flex-1 py-3.5 rounded-2xl bg-[#0866C6] hover:bg-[#0756a8] text-white font-black transition-all shadow-lg cursor-pointer"
+                    >
+                      Restore
                     </button>
                   </div>
                 </motion.div>
