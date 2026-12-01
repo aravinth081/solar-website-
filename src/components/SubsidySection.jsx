@@ -234,7 +234,7 @@ export default function SubsidySection({ onOpenQuoteModal, onOpenExpertModal }) 
               Subsidy You Actually Receive
             </h2>
             <div className="text-base sm:text-lg font-bold text-[#239B35] mb-3">
-              உங்களுக்குக் கிடைக்கும் அரசு மானியம் (மத்திய அரசு + தமிழ்நாடு அரசு)
+              உங்களுக்கு கிடைக்கும் அரசு மானியம் (மத்திய அரசு + தமிழ்நாடு அரசு)
             </div>
             <p className="text-sm sm:text-base text-slate-500 font-medium max-w-2xl mx-auto">
               Central Government + Tamil Nadu State combined subsidy — directly credited to your bank account via DBT. No middlemen.
